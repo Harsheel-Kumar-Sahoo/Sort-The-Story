@@ -886,17 +886,6 @@
             transform: rotateX(-90deg) rotateY(90deg)
         }
 
-        .h3 {
-            position: absolute;
-            left: -40px;
-            top: -43px;
-            width: 80px;
-            height: 110px;
-            transform-origin: 40px 43px;
-            transform: rotateY(-26deg) rotateX(18deg);
-            filter: drop-shadow(0 4px 3px #0003)
-        }
-
         footer {
             background: var(--navy);
             color: #fff;
@@ -1059,13 +1048,13 @@
     <footer>Centre for Creative Learning, IIT Gandhinagar · Grade 3 · CT &amp; AI Unplugged · Chapter 1</footer>
     <script>
         const IMG = [
-            "images/image1.png",   
-            "images/image2.png",   
-            "images/image3.png",   
-            "images/image4.png",   
-            "images/image5.png",   
-            "images/image6.png",   
-            "images/image7.png",   
+            "images/image1.png",
+            "images/image2.png",
+            "images/image3.png",
+            "images/image4.png",
+            "images/image5.png",
+            "images/image6.png",
+            "images/image7.png",
             "images/image8.png"
         ];
         const code = s => [...s.toString(2).padStart(3, '0')].map(c => c == '0' ? 'O' : 'U'); // [left,middle,right]
@@ -1076,7 +1065,8 @@
         [0, 3, 5, 2, 7, 1].forEach((s, i) => { const c = card(s); c.style.transform = `translateX(-50%) rotate(${(i - 2.5) * 14}deg)`; c.style.animationDelay = i * .1 + 's'; $('fan').append(c) });
         // ---- Learn
         let k = 0, bits = [0, 1, 0], n = 3, cs = [0, 0, 0, 0];
-        const HANDSVG = '<svg width="60" height="112" viewBox="0 0 80 150" aria-hidden="true"><rect x="35" y="24" width="10" height="124" rx="5" fill="#9a6a3a" stroke="#1F3F52" stroke-width="2.5"/><rect x="14" y="10" width="52" height="48" rx="14" fill="#F6D5B0" stroke="#1F3F52" stroke-width="3"/><rect x="22" y="0" width="36" height="14" rx="3" fill="#3A9BB8" stroke="#1F3F52" stroke-width="3"/><g fill="#F6D5B0" stroke="#1F3F52" stroke-width="2.5"><rect x="12" y="17" width="52" height="10" rx="5"/><rect x="12" y="27" width="52" height="10" rx="5"/><rect x="12" y="37" width="52" height="10" rx="5"/><rect x="14" y="47" width="46" height="10" rx="5"/></g><ellipse cx="66" cy="20" rx="9" ry="6" transform="rotate(-25 66 20)" fill="#F6D5B0" stroke="#1F3F52" stroke-width="2.5"/></svg>';
+        // Stick only (hand removed)
+        const HANDSVG = '<svg width="60" height="112" viewBox="0 0 80 150" aria-hidden="true"><rect x="35" y="10" width="10" height="138" rx="5" fill="#9a6a3a" stroke="#1F3F52" stroke-width="2.5"/></svg>';
         const L = [
             () => `<div class="hand">A language of two choices</div><p>Each card has three punch positions. Each has only two choices: a round hole (<b>O</b>) or an opening at the top (<b>U</b>). Tap a position to change it!</p><div style="text-align:center"><div class="card tg"><div class="pun" id="tp">${bits.map((b, i) => `<i class="${b ? 'U' : 'O'}" style="cursor:pointer" onclick="bits[${i}]^=1;draw()"></i>`).join('')}</div><div style="height:40px"></div></div></div><div class="big">${bits.map(b => b ? 'U' : 'O').join(' ')} = ${bits.join(' ')}</div><div class="panel"><h2>Language of a computer</h2><p>Computers use <b>0</b> and <b>1</b> as their two choices. This is called <b>binary code</b>. Here O is 0 and U is 1. Each pattern is a code that tells one card from another.</p></div>`,
             () => `<div class="hand">How many codes?</div><p>Colour each circle white or black. Add circles and see how many different codes you can make.</p><div style="text-align:center">${[1, 2, 3, 4].map(i => `<button class="btn ${n == i ? '' : 'alt'}" onclick="n=${i};draw()">${i} circle${i > 1 ? 's' : ''}</button>`).join('')}<div style="margin:14px">${Array.from({ length: n }, (_, i) => `<span class="circ ${cs[i] ? 'b' : ''}" onclick="cs[${i}]^=1;draw()"></span>`).join('')}</div></div><div class="big">${n} circle${n > 1 ? 's' : ''} make ${2 ** n} codes</div><div class="panel"><h2>Pause &amp; think</h2><p>1 circle makes 2 codes. 2 make 4. 3 make 8. 4 make 16. What comes next? <button class="btn alt" onclick="this.outerHTML='<b>32! It doubles each time.</b>'">Show me</button></p></div>`,
@@ -1097,7 +1087,8 @@
         let c3 = {}; const G = 16, LIFT = 40, PX = [-47, 0, 47], YH = -91, Z_OUT = 260, Z_IN = 60;
         function layoutLive() { order.forEach((s, i) => { const e = c3[s]; e.style.transform = 'translate3d(0,' + (e.classList.contains('lift') ? -LIFT : 0) + 'px,' + (-i * G) + 'px)' }) }
         function setRig(p, z, up) { $('rig').style.transform = 'translate3d(' + PX[p] + 'px,' + (YH - (up ? LIFT : 0)) + 'px,' + z + 'px)' }
-        function buildLive() { const sc = $('scene'); sc.innerHTML = '<div id="rig"><i></i><i></i><div class="h3"><svg width="80" height="110" viewBox="0 0 80 110" aria-hidden="true"><rect x="22" y="68" width="36" height="42" rx="4" fill="#3A9BB8" stroke="#1F3F52" stroke-width="3"/><rect x="8" y="6" width="64" height="72" rx="20" fill="#F6D5B0" stroke="#1F3F52" stroke-width="3"/><g fill="#F6D5B0" stroke="#1F3F52" stroke-width="2.5"><rect x="6" y="14" width="56" height="14" rx="7"/><rect x="6" y="30" width="56" height="14" rx="7"/><rect x="6" y="46" width="56" height="14" rx="7"/><rect x="8" y="62" width="48" height="13" rx="6.5"/></g><ellipse cx="68" cy="22" rx="9" ry="14" fill="#F6D5B0" stroke="#1F3F52" stroke-width="2.5"/></svg></div></div>'; c3 = {}; order.forEach(s => { const d = card(s); d.classList.add('c3'); c3[s] = d; sc.append(d) }); layoutLive(); setRig(1, Z_OUT, false) }
+        // Stick only in the 3D view (hand removed)
+        function buildLive() { const sc = $('scene'); sc.innerHTML = '<div id="rig"><i></i><i></i></div>'; c3 = {}; order.forEach(s => { const d = card(s); d.classList.add('c3'); c3[s] = d; sc.append(d) }); layoutLive(); setRig(1, Z_OUT, false) }
         function pass(p) {
             if (busy || step > 2) return; const want = 2 - step;
             if (p != want) { say('Oops! Follow the algorithm: <u>' + ['right', 'middle', 'left'][want] + '</u> comes next.'); $('msg').classList.remove('shake'); $('msg').offsetWidth; $('msg').classList.add('shake'); return }
