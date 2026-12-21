@@ -4,7 +4,7 @@
 document.head.insertAdjacentHTML('beforeend', `<style>
 .q{margin:14px 0}.q .btn{min-height:44px}.q .ok{background:var(--ok);color:#fff}.q .no{background:var(--bad);color:#fff}
 .tbl{width:100%;max-width:480px;margin:auto;border-collapse:collapse;text-align:center}.tbl td,.tbl th{border-bottom:2px solid var(--line);padding:8px}
-.mv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;border-bottom:2px solid var(--panel);padding:8px}.mv svg{width:min(100%,300px);height:44px}.mv input{width:60px;font:inherit}
+.mv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;border-bottom:2px solid var(--panel);padding:8px}.code{display:inline-block;margin:6px 10px;white-space:nowrap}.sheet .circ{width:34px;height:34px;margin:2px;padding:0}.mv input{width:60px;font:inherit}
 #custom{text-align:center}#cv{border:3px solid var(--navy);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
 .field{font:inherit;padding:8px;border:2px solid var(--navy);border-radius:8px;max-width:320px;width:100%}
 .cx{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin:16px 0}.cx .card{transition:transform .5s}
@@ -51,9 +51,18 @@ const patterns = slide('Be a pattern detective',
 
 const shapes = { A: 'md', B: 'mmd', C: 'mdd', D: 'dmd', E: 'mmmmddd', F: 'dmdd', G: 'mdmmmd', H: 'dmdmdm', I: 'mmmdmmd', J: 'ddmmddddm' };
 window.chk = b => { const r = b.parentNode, s = shapes[r.dataset.k], [m, v] = r.querySelectorAll('input'); r.querySelector('output').textContent = +m.value == s.split('m').length - 1 && +v.value == s.split('d').length - 1 ? 'Correct!' : 'Count again.' };
-const mountains = slide('Mountains and valleys',
-  `<p>A peak pointing up is a mountain. A dip is a valley. Count both. Which do you see more of?</p>`
-  + Object.entries(shapes).map(([k, s]) => `<div class="mv" data-k="${k}"><b>${k}</b><svg viewBox="0 0 ${s.length * 40} 44"><path fill="none" stroke="currentColor" stroke-width="3" d="M0 22${[...s].map(c => `h10l10 ${c == 'm' ? -18 : 18}l10 ${c == 'm' ? 18 : -18}h10`).join('')}"/></svg><label>Mountains <input type="number" min="0"></label><label>Valleys <input type="number" min="0"></label><button class="btn" onclick="chk(this)">Check</button><output></output></div>`).join(''));
+const wave = s => `<svg viewBox="0 0 ${s.length * 40} 44" style="width:${s.length * 30}px;max-width:100%;height:44px" role="img" aria-label="Zigzag pattern"><path fill="none" stroke="currentColor" stroke-width="3" d="M0 22${[...s].map(c => `h10l10 ${c == 'm' ? -18 : 18}l10 ${c == 'm' ? 18 : -18}h10`).join('')}"/></svg>`;
+
+const dots = slide('White and black dots',
+  `<p>Each circle can be white or black: two choices, just like O and U.</p><p class="big">1 circle: ○ ● = 2 codes<br>2 circles: ○○ ○● ●○ ●● = 4 codes</p><p>Every new circle <b>doubles</b> the codes: all the old codes with a white circle, then all of them again with a black one. Order matters, so ○● and ●○ are different.</p>`
+  + q('How many codes can 3 circles make?', ['6', '8', '9'], 1)
+  + q('Which code is different from ●○?', ['●○', '○●', 'Neither'], 1));
+
+const hills = slide('Mountains and valleys',
+  `<p>A line that goes <b>up</b> to a point makes a <b>mountain</b>. A line that goes <b>down</b> to a point makes a <b>valley</b>. Count each shape, one at a time, from left to right.</p><p style="text-align:center">${wave('m')} Mountain &nbsp; ${wave('d')} Valley</p>`
+  + q(`How many mountains? <br>${wave('mmd')}<br>`, ['1', '2', '3'], 1)
+  + q(`Which is there more of? <br>${wave('dmd')}<br>`, ['Mountains', 'Valleys', 'Both the same'], 1)
+  + `<div style="text-align:center"><button class="btn alt" onclick="go('practice')">Go to Practice</button></div>`);
 
 const talk = slide('Talk about it',
   q('We sorted right, middle, left. What is such a set of ordered steps called?', ['A guess', 'An algorithm', 'A punch'], 1)
@@ -62,7 +71,29 @@ const talk = slide('Talk about it',
 
 L.splice(1, 0, history);
 L.splice(3, 0, ready, patterns);
-L.push(mountains, talk);
+L.splice(3, 0, dots);
+L.push(hills, talk);
+
+// ---- Practice
+document.querySelector('.tab[data-v="try"]').insertAdjacentHTML('beforebegin', `<button class="tab" data-v="practice" aria-selected="false" onclick="go('practice')"><svg class="ic"><use href="#i-check"/></svg><span>Practice</span></button>`);
+const sheet = n => `<div class="sheet" data-n="${n}">${Array.from({ length: 2 ** n }, (_, i) => `<span class="code"><small>${i + 1}</small>${`<button class="circ" aria-label="Circle" aria-pressed="false" onclick="flip(this)"></button>`.repeat(n)}</span>`).join('')}<p><output aria-live="polite">Tap a circle to colour it.</output></p></div>`;
+window.flip = b => {
+  b.setAttribute('aria-pressed', b.classList.toggle('b'));
+  const box = b.closest('.sheet'), codes = [...box.querySelectorAll('.code')].map(c => [...c.querySelectorAll('.circ')].map(x => +x.classList.contains('b')).join(''));
+  const found = new Set(codes).size;
+  box.querySelector('output').textContent = found == codes.length ? `Well done! All ${found} codes are different.` : `${found} different codes so far, out of ${codes.length}.`;
+};
+const detective = [
+  ['What happens to the number of possible codes when you add one more circle?', 'It doubles.'],
+  ['How can you change just one circle to make a new code?', 'Turn one white circle black, or one black circle white.'],
+  ['Which codes look alike? Which details make them different?', 'For example, ●○ and ○● both have one black circle, but in different places.'],
+  ['Can you find a way to list your codes so that none is repeated?', 'Write all the codes for one circle less, once ending in white and once ending in black.']];
+document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="view" id="practice"><h2 style="font-size:3rem">Practice</h2>
+${panel('See and solve', `<p>Colour the circles to make every code different.</p>${[1, 2, 3].map(n => `<h3>${n} circle${n > 1 ? 's' : ''}</h3>${sheet(n)}`).join('')}${q('So how many codes do 3 circles make?', ['6', '8', '12'], 1)}`)}
+${panel('Four circles', `<p>Four circles can make 16 codes. Tip: change one circle at a time.</p>${sheet(4)}`)}
+${panel('Be a pattern detective', detective.map(([t, a], i) => `<div class="q"><b>${i + 1}. ${t}</b><input class="field" style="display:block;max-width:100%" aria-label="Answer ${i + 1}"><details><summary>See a sample answer</summary>${a}</details></div>`).join(''))}
+${panel('Mountains and valleys', '<p>Count them. Which can you see more of?</p>' + Object.entries(shapes).map(([k, s]) => `<div class="mv" data-k="${k}"><b>${k}</b>${wave(s)}<label>Mountains <input type="number" min="0"></label><label>Valleys <input type="number" min="0"></label><button class="btn" onclick="chk(this)">Check</button><output></output></div>`).join(''))}
+</section>`);
 
 // ---- My Cards
 document.querySelector('nav').insertAdjacentHTML('beforeend', `<button class="tab" data-v="custom" aria-selected="false" onclick="go('custom')"><svg class="ic"><use href="#i-star"/></svg><span>My Cards</span></button>`);
