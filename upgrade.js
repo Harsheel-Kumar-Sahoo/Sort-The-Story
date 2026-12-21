@@ -5,12 +5,27 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .q{margin:14px 0}.q .btn{min-height:44px}.q .ok{background:var(--ok);color:#fff}.q .no{background:var(--bad);color:#fff}
 .tbl{width:100%;max-width:480px;margin:auto;border-collapse:collapse;text-align:center}.tbl td,.tbl th{border-bottom:2px solid var(--line);padding:8px}
 .mv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;border-bottom:2px solid var(--panel);padding:8px}.mv svg{width:min(100%,300px);height:44px}.mv input{width:60px;font:inherit}
-#custom{text-align:center}#cv{width:min(100%,320px);aspect-ratio:223/250;border:3px solid var(--navy);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+#custom{text-align:center}#cv{border:3px solid var(--navy);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
 .field{font:inherit;padding:8px;border:2px solid var(--navy);border-radius:8px;max-width:320px;width:100%}
 .cx{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin:16px 0}.cx .card{transition:transform .5s}
-.cx .cap{min-height:2.6em;padding:2px;font:700 1rem/1.2 var(--hand);overflow-wrap:anywhere}.cx .pun i.hot{background:#9a6a3a}
+.face{position:relative;aspect-ratio:223/250;container-type:inline-size;background:#fff}
+.face img,.cx .card .face img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;image-rendering:auto}
+.cap{position:absolute;inset:0;display:grid;place-content:center;padding:4cqw;text-align:center;font-family:var(--hand);font-weight:700;line-height:1.1;overflow-wrap:anywhere;pointer-events:none}
+.cap.low{top:auto}
+#custom .face{width:min(100%,320px);margin:auto}#custom .cx .face{width:100%}#cv{width:100%;height:100%;display:block}
+nav{flex-wrap:wrap}.dl{position:relative}.dl summary{list-style:none;cursor:pointer}.dl div{position:absolute;right:0;top:52px;background:#fff;border:3px solid var(--navy);border-radius:12px;min-width:230px;z-index:40}.dl a{display:block;padding:12px 16px;color:var(--navy);text-decoration:none;font-weight:700}.dl a:hover{background:var(--panel)}.cx .pun i.hot{background:#9a6a3a}
 .pop{position:fixed;inset:0;background:#1F3F5299;display:grid;place-items:center;z-index:60;padding:16px}.pop>div{background:var(--cream);border:3px solid var(--navy);border-radius:18px;padding:24px;text-align:center}
 </style>`);
+
+// Size typed text to fit its card
+const fit = (el, text, img) => {
+  const n = text.length, size = n <= 2 ? 50 : n <= 6 ? 22 : n <= 14 ? 15 : 11;
+  el.textContent = text; el.style.fontSize = (img ? Math.min(size, 12) : size) + 'cqw'; el.classList.toggle('low', !!img);
+};
+
+// ---- Downloads
+document.querySelector('nav').insertAdjacentHTML('beforeend', `<details class="dl"><summary class="tab">Downloads ▾</summary><div><a href="chapter.pdf" download="Sort-the-Story-Chapter.pdf">Download Chapter PDF</a><a href="template.pdf" download="Sort-the-Story-Template.pdf">Download Template PDF</a></div></details>`);
+document.addEventListener('click', e => { const d = document.querySelector('.dl'); if (!e.target.closest('summary')) d.open = false });
 
 // ---- Learn
 window.ans = (b, ok) => { b.classList.add(ok ? 'ok' : 'no'); b.parentNode.querySelector('output').textContent = ok ? 'Correct!' : 'Try again.' };
@@ -65,17 +80,18 @@ function setup() {
 
 function edit() {
   const c = cards[at], last = at == cards.length - 1;
-  box.innerHTML = `<h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><canvas id="cv" width="223" height="250"></canvas><br><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button>`;
+  box.innerHTML = `<h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><div class="face"><canvas id="cv" width="223" height="250"></canvas><div class="cap" id="pre"></div></div><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button>`;
   const cv = $('cv'), x = cv.getContext('2d'); let down = false;
   $('txt').value = c.text;
+  const preview = () => fit($('pre'), c.text, c.img); preview();
   if (c.img) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = c.img }
   x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1F3F52';
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - 3) * 223 / cv.clientWidth, (e.clientY - r.top - 3) * 250 / cv.clientHeight] };
   cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); x.lineTo(...pt(e)); x.stroke() };
   cv.onpointermove = e => { if (down) { x.lineTo(...pt(e)); x.stroke() } };
-  cv.onpointerup = cv.onpointercancel = () => { down = false; c.img = cv.toDataURL() };
-  $('clr').onclick = () => { x.clearRect(0, 0, 223, 250); c.img = '' };
-  $('txt').oninput = e => c.text = e.target.value;
+  cv.onpointerup = cv.onpointercancel = () => { if (!down) return; down = false; c.img = cv.toDataURL(); preview() };
+  $('clr').onclick = () => { x.clearRect(0, 0, 223, 250); c.img = ''; preview() };
+  $('txt').oninput = e => { c.text = e.target.value; preview() };
   $('bk').onclick = () => { at--; edit() };
   $('fw').onclick = () => { if (last) play(); else { at++; edit() } };
 }
@@ -84,11 +100,11 @@ const bin = s => s.toString(2).padStart(holes, '0'); // 0 = O, 1 = U
 const sorted = () => ord.every((s, i) => s == i);
 
 function play() {
-  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${i + 1}</button>`).join('')}</div><small>Hole 1 is on the left. The first card is the front of the stack.</small><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
+  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${i + 1}</button>`).join('')}</div><small>Hole 1 is on the left. The first card is the front of the stack.</small><div class="spd" role="group" aria-label="Stick speed"><span class="hand">Speed</span>${[[2, 'Slow'], [1, 'Normal'], [0.4, 'Fast']].map(([v, t]) => `<button class="btn sp" data-s="${v}" aria-pressed="${sp == v}" onclick="setSpd(${v})">${t}</button>`).join('')}</div><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
   const els = cards.map((c, s) => {
     const d = document.createElement('div'); d.className = 'card';
-    d.innerHTML = `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div>${c.img ? `<img alt="My drawing" src="${c.img}" style="aspect-ratio:223/250">` : ''}<div class="cap"></div>`;
-    d.querySelector('.cap').textContent = c.text; return d;
+    d.innerHTML = `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div><div class="face">${c.img ? `<img alt="My drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
+    fit(d.querySelector('.cap'), c.text, c.img); return d;
   });
   const row = $('row'), show = () => ord.forEach(s => row.append(els[s]));
   const mix = () => {
