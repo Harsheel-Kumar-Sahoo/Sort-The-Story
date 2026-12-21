@@ -67,7 +67,7 @@ const hills = slide('Mountains and valleys',
 const talk = slide('Talk about it',
   q('We sorted right, middle, left. What is such a set of ordered steps called?', ['A guess', 'An algorithm', 'A punch'], 1)
   + panel('Discuss with a partner', '<ol><li>Why did the mixed-up cards not tell a clear story?</li><li>What might happen if we sorted from left to right?</li><li>Where do you see organised information at school or home?</li><li>How do you know that no two codes are the same?</li></ol>')
-  + panel('Challenge', `<p><b>Spell and sort:</b> write one letter of your name or a favourite word on each card.</p><p><b>Sketch and sort:</b> draw one event of your own story on each card.</p><button class="btn alt" onclick="go('custom')">Make my own cards</button>`));
+  + panel('Challenge', `<p><b>Spell and sort:</b> write one letter of your name or a favourite word on each card.</p><p><b>Sketch and sort:</b> draw one event of your own story on each card.</p><button class="btn alt" onclick="myCards()">Make my own cards</button>`));
 
 L.splice(1, 0, history);
 L.splice(3, 0, ready, patterns);
@@ -96,8 +96,22 @@ ${panel('Mountains and valleys', '<p>Count them. Which can you see more of?</p>'
 </section>`);
 
 // ---- My Cards
-document.querySelector('nav').insertAdjacentHTML('beforeend', `<button class="tab" data-v="custom" aria-selected="false" onclick="go('custom')"><svg class="ic"><use href="#i-star"/></svg><span>My Cards</span></button>`);
-document.querySelector('main').insertAdjacentHTML('beforeend', '<section class="view" id="custom"></section>');
+// My cards lives inside Try It, with a switch between the two activities
+const tryView = $('try'), story = document.createElement('div');
+story.append(...tryView.childNodes);
+tryView.innerHTML = '<div class="spd" role="group" aria-label="Choose an activity"><button class="btn sp2" aria-pressed="true">Story cards</button><button class="btn sp2" aria-pressed="false">My cards</button></div>';
+tryView.append(story);
+tryView.insertAdjacentHTML('beforeend', '<div id="custom" hidden></div>');
+const swaps = tryView.querySelectorAll('.sp2');
+const mode = mine => {
+  story.hidden = mine; $('custom').hidden = !mine;
+  swaps.forEach((x, i) => { const on = i == +mine; x.setAttribute('aria-pressed', on); x.classList.toggle('alt', on) });
+  if (!mine) layout();
+};
+swaps.forEach((x, i) => x.onclick = () => mode(i == 1));
+swaps[0].classList.add('alt');
+window.myCards = () => { go('try'); mode(true) };
+document.querySelector('#home .btn:not(.alt)').insertAdjacentHTML('beforebegin', `<button class="btn" onclick="go('practice')"><svg class="ic"><use href="#i-check"/></svg>Practice</button>`);
 const box = $('custom');
 let cards = [], at = 0, ord = [], holes = 1, lock = false;
 
