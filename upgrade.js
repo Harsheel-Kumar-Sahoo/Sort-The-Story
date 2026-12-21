@@ -1,0 +1,128 @@
+// Sort the Story add-on: extra Learn slides + "My Cards" mode.
+// Add <script src="upgrade.js"></script> just before </body>.
+(() => {
+document.head.insertAdjacentHTML('beforeend', `<style>
+.q{margin:14px 0}.q .btn{min-height:44px}.q .ok{background:var(--ok);color:#fff}.q .no{background:var(--bad);color:#fff}
+.tbl{width:100%;max-width:480px;margin:auto;border-collapse:collapse;text-align:center}.tbl td,.tbl th{border-bottom:2px solid var(--line);padding:8px}
+.mv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;border-bottom:2px solid var(--panel);padding:8px}.mv svg{width:min(100%,300px);height:44px}.mv input{width:60px;font:inherit}
+#custom{text-align:center}#cv{width:min(100%,320px);aspect-ratio:223/250;border:3px solid var(--navy);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+.field{font:inherit;padding:8px;border:2px solid var(--navy);border-radius:8px;max-width:320px;width:100%}
+.cx{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin:16px 0}.cx .card{transition:transform .5s}
+.cx .cap{min-height:2.6em;padding:2px;font:700 1rem/1.2 var(--hand);overflow-wrap:anywhere}.cx .pun i.hot{background:#9a6a3a}
+.pop{position:fixed;inset:0;background:#1F3F5299;display:grid;place-items:center;z-index:60;padding:16px}.pop>div{background:var(--cream);border:3px solid var(--navy);border-radius:18px;padding:24px;text-align:center}
+</style>`);
+
+// ---- Learn
+window.ans = (b, ok) => { b.classList.add(ok ? 'ok' : 'no'); b.parentNode.querySelector('output').textContent = ok ? 'Correct!' : 'Try again.' };
+const q = (text, opts, right) => `<div class="q"><b>${text}</b><br>${opts.map((o, i) => `<button class="btn" onclick="ans(this,${i == right})">${o}</button>`).join('')}<br><output aria-live="polite"></output></div>`;
+const slide = (title, body) => () => `<div class="hand">${title}</div>${body}`;
+const panel = (h, p) => `<div class="panel"><h2>${h}</h2>${p}</div>`;
+
+const history = slide('Cards that talk to computers',
+  `<p>Computers collect names, pictures, songs, messages and maps. They <b>organise</b> them so they are easier to find and use.</p><p>Long before screens and keyboards, punch cards were one way to give early computers information and instructions.</p>`
+  + q('How many choices does each punch position have?', ['1', '2', '3'], 1)
+  + q('What is the code for O U O?', ['101', '010', '001'], 1));
+
+const ready = slide('Get ready: make your cards',
+  `<div class="flow">${['Find the Story Cards on page 131 of your book.', 'Cut out the eight cards along the outside lines.', 'Punch the cards. Your teacher will show you where and how.', 'Keep them in one stack. Ask for the sorting stick.'].map((t, i) => `<div><span class="n">${i + 1}</span>${t}</div>`).join('')}</div>`
+  + panel('Look at the codes', `<table class="tbl"><tr><th>Punch</th><th>Looks like</th><th>Code</th></tr><tr><td>O</td><td>a round hole</td><td>0</td></tr><tr><td>U</td><td>an opening at the top</td><td>1</td></tr></table>`)
+  + q('How many different patterns can three positions make?', ['3', '6', '8'], 2));
+
+const patterns = slide('Be a pattern detective',
+  `<p><b>Pattern recognition</b> means noticing things that repeat or follow a rule. People and computers use patterns to find clues and solve problems.</p>`
+  + q('What happens to the number of codes when you add one circle?', ['It grows by 1', 'It doubles', 'It stays the same'], 1)
+  + q('How can you list codes so none is repeated?', ['Colour at random', 'Change them in a fixed order and check each one', 'Use only white'], 1)
+  + panel('The big idea', '<p>A pattern can help you make a careful guess about what might come next.</p><p><b>Think:</b> Which of your codes look alike? Which details make them different?</p>'));
+
+const shapes = { A: 'md', B: 'mmd', C: 'mdd', D: 'dmd', E: 'mmmmddd', F: 'dmdd', G: 'mdmmmd', H: 'dmdmdm', I: 'mmmdmmd', J: 'ddmmddddm' };
+window.chk = b => { const r = b.parentNode, s = shapes[r.dataset.k], [m, v] = r.querySelectorAll('input'); r.querySelector('output').textContent = +m.value == s.split('m').length - 1 && +v.value == s.split('d').length - 1 ? 'Correct!' : 'Count again.' };
+const mountains = slide('Mountains and valleys',
+  `<p>A peak pointing up is a mountain. A dip is a valley. Count both. Which do you see more of?</p>`
+  + Object.entries(shapes).map(([k, s]) => `<div class="mv" data-k="${k}"><b>${k}</b><svg viewBox="0 0 ${s.length * 40} 44"><path fill="none" stroke="currentColor" stroke-width="3" d="M0 22${[...s].map(c => `h10l10 ${c == 'm' ? -18 : 18}l10 ${c == 'm' ? 18 : -18}h10`).join('')}"/></svg><label>Mountains <input type="number" min="0"></label><label>Valleys <input type="number" min="0"></label><button class="btn" onclick="chk(this)">Check</button><output></output></div>`).join(''));
+
+const talk = slide('Talk about it',
+  q('We sorted right, middle, left. What is such a set of ordered steps called?', ['A guess', 'An algorithm', 'A punch'], 1)
+  + panel('Discuss with a partner', '<ol><li>Why did the mixed-up cards not tell a clear story?</li><li>What might happen if we sorted from left to right?</li><li>Where do you see organised information at school or home?</li><li>How do you know that no two codes are the same?</li></ol>')
+  + panel('Challenge', `<p><b>Spell and sort:</b> write one letter of your name or a favourite word on each card.</p><p><b>Sketch and sort:</b> draw one event of your own story on each card.</p><button class="btn alt" onclick="go('custom')">Make my own cards</button>`));
+
+L.splice(1, 0, history);
+L.splice(3, 0, ready, patterns);
+L.push(mountains, talk);
+
+// ---- My Cards
+document.querySelector('nav').insertAdjacentHTML('beforeend', `<button class="tab" data-v="custom" aria-selected="false" onclick="go('custom')"><svg class="ic"><use href="#i-star"/></svg><span>My Cards</span></button>`);
+document.querySelector('main').insertAdjacentHTML('beforeend', '<section class="view" id="custom"></section>');
+const box = $('custom');
+let cards = [], at = 0, ord = [], holes = 1, lock = false;
+
+function setup() {
+  box.innerHTML = `<h2>Make my cards</h2><p>How many cards? (2 to 31)</p><input class="field" id="num" type="number" min="2" max="31" value="8"><br><button class="btn alt" id="start">Start drawing</button>`;
+  $('start').onclick = () => {
+    const n = Math.max(2, Math.min(31, Math.floor(+$('num').value) || 8));
+    cards = Array.from({ length: n }, () => ({ img: '', text: '' })); holes = Math.ceil(Math.log2(n)); at = 0; edit();
+  };
+}
+
+function edit() {
+  const c = cards[at], last = at == cards.length - 1;
+  box.innerHTML = `<h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><canvas id="cv" width="223" height="250"></canvas><br><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button>`;
+  const cv = $('cv'), x = cv.getContext('2d'); let down = false;
+  $('txt').value = c.text;
+  if (c.img) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = c.img }
+  x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1F3F52';
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - 3) * 223 / cv.clientWidth, (e.clientY - r.top - 3) * 250 / cv.clientHeight] };
+  cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); x.lineTo(...pt(e)); x.stroke() };
+  cv.onpointermove = e => { if (down) { x.lineTo(...pt(e)); x.stroke() } };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; c.img = cv.toDataURL() };
+  $('clr').onclick = () => { x.clearRect(0, 0, 223, 250); c.img = '' };
+  $('txt').oninput = e => c.text = e.target.value;
+  $('bk').onclick = () => { at--; edit() };
+  $('fw').onclick = () => { if (last) play(); else { at++; edit() } };
+}
+
+const bin = s => s.toString(2).padStart(holes, '0'); // 0 = O, 1 = U
+const sorted = () => ord.every((s, i) => s == i);
+
+function play() {
+  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${i + 1}</button>`).join('')}</div><small>Hole 1 is on the left. The first card is the front of the stack.</small><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
+  const els = cards.map((c, s) => {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div>${c.img ? `<img alt="My drawing" src="${c.img}" style="aspect-ratio:223/250">` : ''}<div class="cap"></div>`;
+    d.querySelector('.cap').textContent = c.text; return d;
+  });
+  const row = $('row'), show = () => ord.forEach(s => row.append(els[s]));
+  const mix = () => {
+    ord = cards.map((_, i) => i);
+    do { for (let i = ord.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ord[i], ord[j]] = [ord[j], ord[i]] } } while (sorted());
+    show();
+  };
+  mix();
+  $('mix').onclick = () => { if (!lock) mix() };
+  $('new').onclick = () => { if (!lock && confirmNew()) setup() };
+  let asked = false;
+  const confirmNew = () => { if (asked) return true; asked = true; $('new').textContent = 'Tap again to erase these cards'; return false };
+  box.querySelectorAll('.hole').forEach((btn, p) => btn.onclick = () => {
+    if (lock) return; lock = true;
+    const up = s => bin(s)[p] == '0';
+    els.forEach((e, s) => { e.querySelectorAll('.pun i')[p].classList.add('hot'); e.classList.toggle('lift', up(s)) });
+    setTimeout(() => {
+      const old = els.map(e => e.getBoundingClientRect());
+      ord = [...ord.filter(up), ...ord.filter(s => !up(s))]; show();
+      els.forEach((e, s) => { const r = e.getBoundingClientRect(); e.animate([{ transform: `translate(${old[s].x - r.x}px,${old[s].y - r.y}px)` }, { transform: 'none' }], 600 * sp) });
+      setTimeout(() => {
+        els.forEach(e => { e.classList.remove('lift'); e.querySelectorAll('.hot').forEach(h => h.classList.remove('hot')) });
+        lock = false; if (sorted()) popup(mix);
+      }, 700 * sp);
+    }, 900 * sp);
+  });
+}
+
+function popup(mix) {
+  const d = document.createElement('div'); d.className = 'pop';
+  d.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Sorted"><h2>It is sorted!</h2><p>Your story is back in order.</p><button class="btn alt">Shuffle again</button><button class="btn">See my cards</button></div>`;
+  const [again, see] = d.querySelectorAll('button');
+  again.onclick = () => { d.remove(); mix() }; see.onclick = () => d.remove();
+  document.body.append(d); again.focus();
+}
+setup();
+})();
