@@ -24,7 +24,7 @@ const fit = (el, text, img) => {
 };
 
 // ---- Downloads
-document.querySelector('nav').insertAdjacentHTML('beforeend', `<details class="dl"><summary class="tab">Downloads ▾</summary><div><a href="chapter.pdf" download="Sort-the-Story-Chapter.pdf">Download Chapter PDF</a><a href="template.pdf" download="Sort-the-Story-Template.pdf">Download Template PDF</a></div></details>`);
+document.querySelector('nav').insertAdjacentHTML('beforeend', `<details class="dl"><summary class="tab"><svg class="ic"><use href="#i-down"/></svg><span>Downloads</span></summary><div><a href="chapter.pdf" download="Sort-the-Story-Chapter.pdf">Download Chapter PDF</a><a href="template.pdf" download="Sort-the-Story-Template.pdf">Download Template PDF</a></div></details>`);
 document.addEventListener('click', e => { const d = document.querySelector('.dl'); if (!e.target.closest('summary')) d.open = false });
 
 // ---- Learn
@@ -54,9 +54,9 @@ window.chk = b => { const r = b.parentNode, s = shapes[r.dataset.k], [m, v] = r.
 const wave = s => `<svg viewBox="0 0 ${s.length * 40} 44" style="width:${s.length * 30}px;max-width:100%;height:44px" role="img" aria-label="Zigzag pattern"><path fill="none" stroke="currentColor" stroke-width="3" d="M0 22${[...s].map(c => `h10l10 ${c == 'm' ? -18 : 18}l10 ${c == 'm' ? 18 : -18}h10`).join('')}"/></svg>`;
 
 const dots = slide('White and black dots',
-  `<p>Each circle can be white or black: two choices, just like O and U.</p><p class="big">1 circle: ○ ● = 2 codes<br>2 circles: ○○ ○● ●○ ●● = 4 codes</p><p>Every new circle <b>doubles</b> the codes: all the old codes with a white circle, then all of them again with a black one. Order matters, so ○● and ●○ are different.</p>`
+  `<p>Each circle can be white or black: two choices, just like O and U.</p><p class="big">1 circle: <i class="d" role="img" aria-label="white"></i> <i class="d b" role="img" aria-label="black"></i> = 2 codes<br>2 circles: <i class="d" role="img" aria-label="white"></i><i class="d" role="img" aria-label="white"></i> <i class="d" role="img" aria-label="white"></i><i class="d b" role="img" aria-label="black"></i> <i class="d b" role="img" aria-label="black"></i><i class="d" role="img" aria-label="white"></i> <i class="d b" role="img" aria-label="black"></i><i class="d b" role="img" aria-label="black"></i> = 4 codes</p><p>Every new circle <b>doubles</b> the codes: all the old codes with a white circle, then all of them again with a black one. Order matters, so <i class="d" role="img" aria-label="white"></i><i class="d b" role="img" aria-label="black"></i> and <i class="d b" role="img" aria-label="black"></i><i class="d" role="img" aria-label="white"></i> are different.</p>`
   + q('How many codes can 3 circles make?', ['6', '8', '9'], 1)
-  + q('Which code is different from ●○?', ['●○', '○●', 'Neither'], 1));
+  + q('Which code is different from <i class="d b" role="img" aria-label="black"></i><i class="d" role="img" aria-label="white"></i>?', ['<i class="d b" role="img" aria-label="black"></i><i class="d" role="img" aria-label="white"></i>', '<i class="d" role="img" aria-label="white"></i><i class="d b" role="img" aria-label="black"></i>', 'Neither'], 1));
 
 const hills = slide('Mountains and valleys',
   `<p>A line that goes <b>up</b> to a point makes a <b>mountain</b>. A line that goes <b>down</b> to a point makes a <b>valley</b>. Count each shape, one at a time, from left to right.</p><p style="text-align:center">${wave('m')} Mountain &nbsp; ${wave('d')} Valley</p>`
@@ -86,7 +86,7 @@ window.flip = b => {
 const detective = [
   ['What happens to the number of possible codes when you add one more circle?', 'It doubles.'],
   ['How can you change just one circle to make a new code?', 'Turn one white circle black, or one black circle white.'],
-  ['Which codes look alike? Which details make them different?', 'For example, ●○ and ○● both have one black circle, but in different places.'],
+  ['Which codes look alike? Which details make them different?', 'For example, <i class="d b" role="img" aria-label="black"></i><i class="d" role="img" aria-label="white"></i> and <i class="d" role="img" aria-label="white"></i><i class="d b" role="img" aria-label="black"></i> both have one black circle, but in different places.'],
   ['Can you find a way to list your codes so that none is repeated?', 'Write all the codes for one circle less, once ending in white and once ending in black.']];
 document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="view" id="practice"><h2 style="font-size:3rem">Practice</h2>
 ${panel('See and solve', `<p>Colour the circles to make every code different.</p>${[1, 2, 3].map(n => `<h3>${n} circle${n > 1 ? 's' : ''}</h3>${sheet(n)}`).join('')}${q('So how many codes do 3 circles make?', ['6', '8', '12'], 1)}`)}
@@ -185,5 +185,29 @@ function popup(mix) {
   again.onclick = () => { d.remove(); mix() }; see.onclick = () => d.remove();
   document.body.append(d); again.focus();
 }
+// ---- Collapsible navbar for phones
+document.querySelector('svg defs').insertAdjacentHTML('beforeend', '<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></symbol>');
+document.head.insertAdjacentHTML('beforeend', `<style>
+.d{display:inline-block;width:.7em;height:.7em;margin:0 1px;border:2px solid var(--navy);border-radius:50%;background:#fff}.d.b{background:var(--navy)}
+#menu{display:none}
+@media(max-width:760px){
+#menu{display:grid;place-items:center;margin-left:auto;width:46px;height:46px;border:2px solid var(--navy);border-radius:12px;background:#fff;cursor:pointer}
+header nav{display:none;position:absolute;top:100%;left:0;right:0;margin:0;padding:8px 16px;flex-direction:column;flex-wrap:nowrap;max-height:70vh;overflow-y:auto;background:var(--cream);border-bottom:3px solid var(--navy)}
+header nav.open{display:flex}
+nav .tab{width:100%;justify-content:flex-start;flex:none}nav .tab span{display:inline}
+.dl div{position:static;margin-top:4px}}
+</style>`);
+const nav = document.querySelector('nav');
+nav.id = 'mainnav';
+nav.insertAdjacentHTML('beforebegin', '<button id="menu" aria-controls="mainnav"></button>');
+const menu = open => {
+  nav.classList.toggle('open', open);
+  $('menu').setAttribute('aria-expanded', open); $('menu').setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  $('menu').innerHTML = `<svg class="ic"><use href="#i-${open ? 'close' : 'menu'}"/></svg>`;
+};
+menu(false);
+$('menu').onclick = () => menu(!nav.classList.contains('open'));
+document.addEventListener('click', e => { if (!e.composedPath().includes($('menu')) && (!e.composedPath().includes(nav) || e.target.closest('button.tab, a'))) menu(false) });
+document.addEventListener('keydown', e => { if (e.key == 'Escape') menu(false) });
 setup();
 })();
