@@ -15,6 +15,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #custom .face{width:min(100%,320px);margin:auto}#custom .cx .face{width:100%}#cv{width:100%;height:100%;display:block}
 nav{flex-wrap:wrap}.dl{position:relative}.dl summary{list-style:none;cursor:pointer}.dl div{position:absolute;right:0;top:52px;background:#fff;border:3px solid var(--navy);border-radius:12px;min-width:230px;z-index:40}.dl a{display:block;padding:12px 16px;color:var(--navy);text-decoration:none;font-weight:700}.dl a:hover{background:var(--panel)}.cx .pun i.hot{background:#9a6a3a}
 .pop{position:fixed;inset:0;background:#1F3F5299;display:grid;place-items:center;z-index:60;padding:16px}.pop>div{background:var(--cream);border:3px solid var(--navy);border-radius:18px;padding:24px;text-align:center}
+.mk{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start}.ed{flex:0 1 340px}.side{flex:0 1 240px}
+.made{display:grid;grid-template-columns:1fr 1fr;gap:10px}.made .card.now{box-shadow:0 0 0 4px var(--teal)}.made small{display:block;font-weight:700;border-bottom:2px solid var(--navy)}
 </style>`);
 
 // Size typed text to fit its card
@@ -113,22 +115,22 @@ swaps[0].classList.add('alt');
 window.myCards = () => { go('try'); mode(true) };
 document.querySelector('#home .btn:not(.alt)').insertAdjacentHTML('beforebegin', `<button class="btn" onclick="go('practice')"><svg class="ic"><use href="#i-check"/></svg>Practice</button>`);
 const box = $('custom');
-let cards = [], at = 0, ord = [], holes = 1, lock = false;
+const TOTAL = 8, holes = 3; // 8 cards need 3 punch holes
+let cards = [], at = 0, ord = [], lock = false;
 
 function setup() {
-  box.innerHTML = `<h2>Make my cards</h2><p>How many cards? (2 to 31)</p><input class="field" id="num" type="number" min="2" max="31" value="8"><br><button class="btn alt" id="start">Start drawing</button>`;
+  box.innerHTML = `<h2>Make my cards</h2><p>Make ${TOTAL} cards of your own, then shuffle and sort them.</p><button class="btn alt" id="start">Start drawing</button>`;
   $('start').onclick = () => {
-    const n = Math.max(2, Math.min(31, Math.floor(+$('num').value) || 8));
-    cards = Array.from({ length: n }, () => ({ img: '', text: '' })); holes = Math.ceil(Math.log2(n)); at = 0; edit();
+    cards = Array.from({ length: TOTAL }, () => ({ img: '', text: '' })); at = 0; edit();
   };
 }
 
 function edit() {
   const c = cards[at], last = at == cards.length - 1;
-  box.innerHTML = `<h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><div class="face"><canvas id="cv" width="223" height="250"></canvas><div class="cap" id="pre"></div></div><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button>`;
+  box.innerHTML = `<div class="mk"><div class="ed"><h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><div class="face"><canvas id="cv" width="223" height="250"></canvas><div class="cap" id="pre"></div></div><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button></div><aside class="side"><h2>My cards so far</h2><div class="made" id="made"></div></aside></div>`;
   const cv = $('cv'), x = cv.getContext('2d'); let down = false;
   $('txt').value = c.text;
-  const preview = () => fit($('pre'), c.text, c.img); preview();
+  const preview = () => { fit($('pre'), c.text, c.img); showMade() }; preview();
   if (c.img) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = c.img }
   x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1F3F52';
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - 3) * 223 / cv.clientWidth, (e.clientY - r.top - 3) * 250 / cv.clientHeight] };
@@ -141,11 +143,23 @@ function edit() {
   $('fw').onclick = () => { if (last) play(); else { at++; edit() } };
 }
 
+// Cards already drawn or typed, in order, beside the editor
+function showMade() {
+  const list = $('made'); list.innerHTML = '';
+  cards.forEach((c, i) => {
+    if (!c.img && !c.text) return;
+    const d = document.createElement('div'); d.className = i == at ? 'card now' : 'card';
+    d.innerHTML = `<small>${i + 1}</small><div class="face">${c.img ? `<img alt="Card ${i + 1} drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
+    fit(d.querySelector('.cap'), c.text, c.img); list.append(d);
+  });
+  if (!list.children.length) list.textContent = 'Nothing yet.';
+}
+
 const bin = s => s.toString(2).padStart(holes, '0'); // 0 = O, 1 = U
 const sorted = () => ord.every((s, i) => s == i);
 
 function play() {
-  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${i + 1}</button>`).join('')}</div><small>Hole 1 is on the left. The first card is the front of the stack.</small><div class="spd" role="group" aria-label="Stick speed"><span class="hand">Speed</span>${[[2, 'Slow'], [1, 'Normal'], [0.4, 'Fast']].map(([v, t]) => `<button class="btn sp" data-s="${v}" aria-pressed="${sp == v}" onclick="setSpd(${v})">${t}</button>`).join('')}</div><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
+  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${['Left', 'Middle', 'Right'][i]}</button>`).join('')}</div><small>The first card is the front of the stack.</small><div class="spd" role="group" aria-label="Stick speed"><span class="hand">Speed</span>${[[2, 'Slow'], [1, 'Normal'], [0.4, 'Fast']].map(([v, t]) => `<button class="btn sp" data-s="${v}" aria-pressed="${sp == v}" onclick="setSpd(${v})">${t}</button>`).join('')}</div><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
   const els = cards.map((c, s) => {
     const d = document.createElement('div'); d.className = 'card';
     d.innerHTML = `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div><div class="face">${c.img ? `<img alt="My drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
