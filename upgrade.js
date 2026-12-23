@@ -16,7 +16,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 nav{flex-wrap:wrap}.dl{position:relative}.dl summary{list-style:none;cursor:pointer}.dl div{position:absolute;right:0;top:52px;background:#fff;border:3px solid var(--navy);border-radius:12px;min-width:230px;z-index:40}.dl a{display:block;padding:12px 16px;color:var(--navy);text-decoration:none;font-weight:700}.dl a:hover{background:var(--panel)}.cx .pun i.hot{background:#9a6a3a}
 .pop{position:fixed;inset:0;background:#1F3F5299;display:grid;place-items:center;z-index:60;padding:16px}.pop>div{background:var(--cream);border:3px solid var(--navy);border-radius:18px;padding:24px;text-align:center}
 .mk{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start}.ed{flex:0 1 340px}.side{flex:0 1 240px}
-.made{display:grid;grid-template-columns:1fr 1fr;gap:10px}.made .card.now{box-shadow:0 0 0 4px var(--teal)}.made small{display:block;font-weight:700;border-bottom:2px solid var(--navy)}
+.made{display:grid;grid-template-columns:1fr 1fr;gap:10px}.made .card.now{box-shadow:0 0 0 4px var(--teal)}
 </style>`);
 
 // Size typed text to fit its card
@@ -114,26 +114,60 @@ swaps.forEach((x, i) => x.onclick = () => mode(i == 1));
 swaps[0].classList.add('alt');
 window.myCards = () => { go('try'); mode(true) };
 document.querySelector('#home .btn:not(.alt)').insertAdjacentHTML('beforebegin', `<button class="btn" onclick="go('practice')"><svg class="ic"><use href="#i-check"/></svg>Practice</button>`);
-const box = $('custom');
-const TOTAL = 8, holes = 3; // 8 cards need 3 punch holes
+document.head.insertAdjacentHTML('beforeend', `<style>
+.mine{max-width:326px;margin:0 auto 10px}#custom .num{width:36px;height:36px;line-height:32px;font-size:1.2rem}#custom .mine #cv{border:0;border-radius:0}
+#printArea{display:none}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+html,body{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}
+body::before,body>*:not(#printArea){display:none!important}
+#printArea{display:grid;grid-template-columns:repeat(3,60mm);gap:4mm;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc{width:60mm;border:.5mm solid #000;break-inside:avoid;position:relative;color:#000}
+.pc>svg{display:block;width:100%;border-bottom:.3mm solid #999}
+.pc>b{position:absolute;left:2mm;top:14mm;width:9mm;height:9mm;border:.5mm solid #000;border-radius:50%;background:#fff;display:grid;place-items:center;font:700 16pt sans-serif}}
+</style>`);
+document.body.insertAdjacentHTML('beforeend', '<div id="printArea"></div>');
+
+const box = $('custom'), TOTAL = 8, NAMES = ['Left', 'Middle', 'Right'];
 let cards = [], at = 0, ord = [], lock = false;
+
+// Card 1 = OOO, 2 = OOU ... 8 = UUU (0 = O, 1 = U)
+const bin = s => s.toString(2).padStart(3, '0');
+const punch = s => `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div><span class="num">${s + 1}</span>`;
+const face = (c, i) => `<div class="face">${c.img ? `<img alt="Card ${i + 1} drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
+const printBtn = '<button class="btn" id="print">Print cards / Save as PDF</button>';
+
+// Real-size hole strip (60 x 12 mm), same hole positions on every card
+const holeSvg = s => `<svg viewBox="0 0 60 12" fill="none" stroke="#000" stroke-width=".5">${[...bin(s)].map((b, i) => {
+  const x = 12 + i * 18;
+  return b == '1' ? `<path d="M${x - 3} 0V7a3 3 0 0 0 6 0V0"/>` : `<circle cx="${x}" cy="7" r="3"/>`;
+}).join('')}</svg>`;
+
+async function printCards() {
+  const area = $('printArea'); area.innerHTML = '';
+  cards.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'pc';
+    d.innerHTML = `${holeSvg(i)}${face(c, i)}<b>${i + 1}</b>`;
+    fit(d.querySelector('.cap'), c.text, c.img); area.append(d);
+  });
+  await Promise.all([...area.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+  window.print();
+}
 
 function setup() {
   box.innerHTML = `<h2>Make my cards</h2><p>Make ${TOTAL} cards of your own, then shuffle and sort them.</p><button class="btn alt" id="start">Start drawing</button>`;
-  $('start').onclick = () => {
-    cards = Array.from({ length: TOTAL }, () => ({ img: '', text: '' })); at = 0; edit();
-  };
+  $('start').onclick = () => { cards = Array.from({ length: TOTAL }, () => ({ img: '', text: '' })); at = 0; edit() };
 }
 
 function edit() {
-  const c = cards[at], last = at == cards.length - 1;
-  box.innerHTML = `<div class="mk"><div class="ed"><h2>Card ${at + 1} of ${cards.length}</h2><p>Draw, type, or both.</p><div class="face"><canvas id="cv" width="223" height="250"></canvas><div class="cap" id="pre"></div></div><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button></div><aside class="side"><h2>My cards so far</h2><div class="made" id="made"></div></aside></div>`;
+  const c = cards[at], last = at == TOTAL - 1;
+  box.innerHTML = `<div class="mk"><div class="ed"><h2>Card ${at + 1} of ${TOTAL}</h2><p>Draw, type, or both.</p><div class="card mine">${punch(at)}<div class="face"><canvas id="cv" width="223" height="250"></canvas><div class="cap" id="pre"></div></div></div><input class="field" id="txt" maxlength="40" placeholder="Type a letter or sentence"><br><button class="btn" id="clr">Clear drawing</button><br><button class="btn" id="bk" ${at ? '' : 'disabled'}>Back</button><button class="btn alt" id="fw">${last ? 'Finish and shuffle' : 'Next card'}</button><br>${printBtn}</div><aside class="side"><h2>My cards so far</h2><div class="made" id="made"></div></aside></div>`;
   const cv = $('cv'), x = cv.getContext('2d'); let down = false;
   $('txt').value = c.text;
   const preview = () => { fit($('pre'), c.text, c.img); showMade() }; preview();
   if (c.img) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = c.img }
   x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1F3F52';
-  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - 3) * 223 / cv.clientWidth, (e.clientY - r.top - 3) * 250 / cv.clientHeight] };
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 223 / r.width, (e.clientY - r.top) * 250 / r.height] };
   cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...pt(e)); x.lineTo(...pt(e)); x.stroke() };
   cv.onpointermove = e => { if (down) { x.lineTo(...pt(e)); x.stroke() } };
   cv.onpointerup = cv.onpointercancel = () => { if (!down) return; down = false; c.img = cv.toDataURL(); preview() };
@@ -141,28 +175,28 @@ function edit() {
   $('txt').oninput = e => { c.text = e.target.value; preview() };
   $('bk').onclick = () => { at--; edit() };
   $('fw').onclick = () => { if (last) play(); else { at++; edit() } };
+  $('print').onclick = printCards;
 }
 
-// Cards already drawn or typed, in order, beside the editor
 function showMade() {
   const list = $('made'); list.innerHTML = '';
   cards.forEach((c, i) => {
     if (!c.img && !c.text) return;
     const d = document.createElement('div'); d.className = i == at ? 'card now' : 'card';
-    d.innerHTML = `<small>${i + 1}</small><div class="face">${c.img ? `<img alt="Card ${i + 1} drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
+    d.innerHTML = punch(i) + face(c, i);
     fit(d.querySelector('.cap'), c.text, c.img); list.append(d);
   });
   if (!list.children.length) list.textContent = 'Nothing yet.';
 }
 
-const bin = s => s.toString(2).padStart(holes, '0'); // 0 = O, 1 = U
 const sorted = () => ord.every((s, i) => s == i);
 
 function play() {
-  box.innerHTML = `<h2>Sort my cards</h2><p id="say">Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${Array.from({ length: holes }, (_, i) => `<button class="btn alt hole">${['Left', 'Middle', 'Right'][i]}</button>`).join('')}</div><small>The first card is the front of the stack.</small><div class="spd" role="group" aria-label="Stick speed"><span class="hand">Speed</span>${[[2, 'Slow'], [1, 'Normal'], [0.4, 'Fast']].map(([v, t]) => `<button class="btn sp" data-s="${v}" aria-pressed="${sp == v}" onclick="setSpd(${v})">${t}</button>`).join('')}</div><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>`;
+  lock = false;
+  box.innerHTML = `<h2>Sort my cards</h2><p>Choose a hole for the stick. Tip: start at the right and move left.</p><div>Put the stick in hole: ${NAMES.map(n => `<button class="btn alt hole">${n}</button>`).join('')}</div><small>The first card is the front of the stack.</small><div class="spd" role="group" aria-label="Stick speed"><span class="hand">Speed</span>${[[2, 'Slow'], [1, 'Normal'], [0.4, 'Fast']].map(([v, t]) => `<button class="btn sp" data-s="${v}" aria-pressed="${sp == v}" onclick="setSpd(${v})">${t}</button>`).join('')}</div><div class="cx" id="row"></div><button class="btn" id="mix">Shuffle again</button><button class="btn" id="new">Make new cards</button>${printBtn}`;
   const els = cards.map((c, s) => {
     const d = document.createElement('div'); d.className = 'card';
-    d.innerHTML = `<div class="pun">${[...bin(s)].map(b => `<i class="${b == '1' ? 'U' : 'O'}"></i>`).join('')}</div><div class="face">${c.img ? `<img alt="My drawing" src="${c.img}">` : ''}<div class="cap"></div></div>`;
+    d.innerHTML = punch(s) + face(c, s);
     fit(d.querySelector('.cap'), c.text, c.img); return d;
   });
   const row = $('row'), show = () => ord.forEach(s => row.append(els[s]));
@@ -172,10 +206,10 @@ function play() {
     show();
   };
   mix();
-  $('mix').onclick = () => { if (!lock) mix() };
-  $('new').onclick = () => { if (!lock && confirmNew()) setup() };
   let asked = false;
-  const confirmNew = () => { if (asked) return true; asked = true; $('new').textContent = 'Tap again to erase these cards'; return false };
+  $('mix').onclick = () => { if (!lock) mix() };
+  $('new').onclick = () => { if (lock) return; if (asked) return setup(); asked = true; $('new').textContent = 'Tap again to erase these cards' };
+  $('print').onclick = printCards;
   box.querySelectorAll('.hole').forEach((btn, p) => btn.onclick = () => {
     if (lock) return; lock = true;
     const up = s => bin(s)[p] == '0';
@@ -199,6 +233,7 @@ function popup(mix) {
   again.onclick = () => { d.remove(); mix() }; see.onclick = () => d.remove();
   document.body.append(d); again.focus();
 }
+setup();
 // ---- Collapsible navbar for phones
 document.querySelector('svg defs').insertAdjacentHTML('beforeend', '<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></symbol>');
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -223,5 +258,4 @@ menu(false);
 $('menu').onclick = () => menu(!nav.classList.contains('open'));
 document.addEventListener('click', e => { if (!e.composedPath().includes($('menu')) && (!e.composedPath().includes(nav) || e.target.closest('button.tab, a'))) menu(false) });
 document.addEventListener('keydown', e => { if (e.key == 'Escape') menu(false) });
-setup();
 })();
